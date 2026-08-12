@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.51] - 2026-08-12
+
+### Changed
+- Refreshed bundled score dataset.
+
 ## [0.1.50] - 2026-08-08
 
 ### Changed
