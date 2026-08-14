@@ -2,7 +2,7 @@
 """Scrape test: measure guild rankings page fetch time via headless Chromium.
 
 Usage:
-    pip install playwright
+    pip install patchright && patchright install chromium
     python tools/scrape_test.py [--guilds N] [--concurrency N] [--guild-id ID]
 
 The page at /guild/rankings/{id}/latest?recent=true loads character score data
@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import random
 import statistics
 import time
@@ -28,11 +29,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = "https://fresh.warcraftlogs.com"
 GUILD_URL = BASE_URL + "/guild/rankings/{guild_id}/latest?recent=true"
-CHROMIUM_EXECUTABLE = "/usr/bin/chromium"
-UA = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
-)
+# Patchright's stealth patches ship in its driver and its own Chromium build
+# (`patchright install chromium`), so default to that over a system binary.
+CHROMIUM_CHANNEL = os.getenv("CHROMIUM_CHANNEL") or None
+CHROMIUM_EXECUTABLE = os.getenv("CHROMIUM_EXECUTABLE") or None
 DELAY_MIN = 0.5   # seconds between requests (randomized)
 DELAY_MAX = 1.5
 
@@ -53,7 +53,7 @@ async def scrape_guild(browser, guild_id: int, ajax_timeout_ms: int = 8_000) -> 
     Each guild gets its own context so the Cloudflare JS challenge fires fresh
     and the page's jQuery AJAX call is guaranteed to trigger.
     """
-    context = await browser.new_context(user_agent=UA)
+    context = await browser.new_context()
     page = await context.new_page()
 
     ajax_done = asyncio.Event()
@@ -98,7 +98,9 @@ async def scrape_guild(browser, guild_id: int, ajax_timeout_ms: int = 8_000) -> 
 
 async def run(playwright, guild_ids: list[int], concurrency: int) -> list[dict]:
     launch_kwargs: dict = {"headless": True}
-    if CHROMIUM_EXECUTABLE:
+    if CHROMIUM_CHANNEL:
+        launch_kwargs["channel"] = CHROMIUM_CHANNEL
+    elif CHROMIUM_EXECUTABLE:
         launch_kwargs["executable_path"] = CHROMIUM_EXECUTABLE
 
     browser = await playwright.chromium.launch(**launch_kwargs)
@@ -128,9 +130,9 @@ async def run(playwright, guild_ids: list[int], concurrency: int) -> list[dict]:
 
 async def main(args: argparse.Namespace) -> None:
     try:
-        from playwright.async_api import async_playwright
+        from patchright.async_api import async_playwright
     except ImportError:
-        print("playwright not installed.  Run:  pip install playwright")
+        print("patchright not installed.  Run:  pip install patchright")
         raise SystemExit(1)
 
     guild_ids = [args.guild_id] if args.guild_id else load_guild_ids(args.guilds)

@@ -60,13 +60,13 @@ jobs:
             echo "No retry file found — proceeding to generate and release."
           fi
 
-      - name: Install Playwright and Chromium
+      - name: Install Patchright and Chromium
         if: steps.gate.outputs.run == 'true' && steps.retries.outputs.has_retries == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          pip install playwright
-          playwright install chromium --with-deps
+          pip install patchright
+          patchright install chromium --with-deps
 
       - name: Scrape retry guilds
         if: steps.gate.outputs.run == 'true' && steps.retries.outputs.has_retries == 'true'

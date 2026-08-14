@@ -17,7 +17,6 @@ import asyncio
 import json
 import os
 import random
-import shutil
 import sys
 import time
 from datetime import datetime, timezone
@@ -31,13 +30,10 @@ OUTPUT_FILE = REPO_ROOT / "data" / "scores.json"
 MAX_GUILDS = 1000
 DEFAULT_ZONE_IDS = [1056]
 REALM = "Dreamscythe"
-CHROMIUM_EXECUTABLE = (
-    shutil.which("chromium") or shutil.which("chromium-browser") or None
-)
-UA = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
-)
+# Patchright's stealth patches ship in its driver and its own Chromium build
+# (`patchright install chromium`), so default to that over a system binary.
+CHROMIUM_CHANNEL = os.getenv("CHROMIUM_CHANNEL") or None
+CHROMIUM_EXECUTABLE = os.getenv("CHROMIUM_EXECUTABLE") or None
 DELAY_MIN = 0.3
 DELAY_MAX = 1.2
 AJAX_TIMEOUT = 8.0
@@ -84,7 +80,7 @@ def load_guild_ids() -> list[int]:
 
 async def scrape_guild_zone(browser, guild_id: int, zone_id: int) -> list[tuple[str, float]]:
     """Return [(name, avg_score), ...] for one guild+zone page."""
-    context = await browser.new_context(user_agent=UA)
+    context = await browser.new_context()
     page = await context.new_page()
 
     ajax_done = asyncio.Event()
@@ -169,9 +165,9 @@ async def main() -> None:
         zone_ids = DEFAULT_ZONE_IDS
 
     try:
-        from playwright.async_api import async_playwright
+        from patchright.async_api import async_playwright
     except ImportError:
-        print("playwright not installed.  Run:  pip install playwright")
+        print("patchright not installed.  Run:  pip install patchright")
         sys.exit(1)
 
     if args.retry_from:
@@ -201,7 +197,9 @@ async def main() -> None:
 
     async with async_playwright() as pw:
         launch_kwargs: dict = {"headless": True}
-        if CHROMIUM_EXECUTABLE:
+        if CHROMIUM_CHANNEL:
+            launch_kwargs["channel"] = CHROMIUM_CHANNEL
+        elif CHROMIUM_EXECUTABLE:
             launch_kwargs["executable_path"] = CHROMIUM_EXECUTABLE
         browser = await pw.chromium.launch(**launch_kwargs)
 

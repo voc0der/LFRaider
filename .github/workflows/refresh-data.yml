@@ -63,13 +63,13 @@ jobs:
             --guild-list-only \
             --distribution-approved
 
-      - name: Install Playwright and Chromium
+      - name: Install Patchright and Chromium
         if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          pip install playwright
-          playwright install chromium --with-deps
+          pip install patchright
+          patchright install chromium --with-deps
 
       - name: Scrape guild scores
         if: steps.gate.outputs.run == 'true'
