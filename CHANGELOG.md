@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.1.52] - 2026-08-14
+
+### Changed
+- Restored the last known complete bundled score dataset after automated collection returned empty results.
+
 ## [0.1.51] - 2026-08-12
 
 ### Changed
